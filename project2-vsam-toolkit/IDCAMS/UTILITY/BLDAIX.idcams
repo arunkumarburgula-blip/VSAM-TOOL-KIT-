@@ -1,0 +1,44 @@
+//*================================================================*
+//*  MEMBER : BLDAIX                                                *
+//*  DESC   : BUILD/REBUILD ALTERNATE INDEXES                       *
+//*           RUN AFTER INITIAL LOAD OR AFTER REPRO REORG           *
+//*                                                                  *
+//*  SEQUENCE:                                                       *
+//*    1. BUILD NAME AIX FROM BASE CLUSTER                          *
+//*    2. BUILD ACCT AIX FROM BASE CLUSTER                          *
+//*    3. VERIFY BOTH INDEXES VIA LISTCAT                           *
+//*                                                                  *
+//*  EXTERNALSORT: USES DFSORT FOR LARGE DATASETS                   *
+//*  INTERNALSORT: OKAY FOR SMALL DATASETS (<100K RECORDS)          *
+//*================================================================*
+//BLDAIX   EXEC PGM=IDCAMS
+//SYSPRINT DD SYSOUT=*
+//IDCUT1   DD UNIT=SYSDA,SPACE=(CYL,(50,10))
+//IDCUT2   DD UNIT=SYSDA,SPACE=(CYL,(50,10))
+//SYSIN    DD *
+*--------------------------------------------------------------*
+*  STEP 1: BUILD CUSTOMER NAME ALTERNATE INDEX                  *
+*--------------------------------------------------------------*
+  BLDINDEX                                 -
+    INDATASET(PROD.CUST.MASTER.KSDS)      -
+    OUTDATASET(PROD.CUST.NAME.AIX)        -
+    EXTERNALSORT
+
+*--------------------------------------------------------------*
+*  STEP 2: BUILD ACCOUNT NUMBER ALTERNATE INDEX                 *
+*--------------------------------------------------------------*
+  BLDINDEX                                 -
+    INDATASET(PROD.CUST.MASTER.KSDS)      -
+    OUTDATASET(PROD.CUST.ACCT.AIX)        -
+    EXTERNALSORT
+
+*--------------------------------------------------------------*
+*  STEP 3: VERIFY INDEX INTEGRITY                               *
+*--------------------------------------------------------------*
+  VERIFY DATASET(PROD.CUST.NAME.AIX)
+  VERIFY DATASET(PROD.CUST.ACCT.AIX)
+
+  LISTCAT ENTRIES(PROD.CUST.NAME.AIX) ALL
+  LISTCAT ENTRIES(PROD.CUST.ACCT.AIX) ALL
+/*
+//

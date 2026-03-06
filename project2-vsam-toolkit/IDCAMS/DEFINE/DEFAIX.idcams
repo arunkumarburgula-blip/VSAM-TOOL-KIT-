@@ -1,0 +1,84 @@
+//*================================================================*
+//*  MEMBER : DEFAIX                                                *
+//*  DESC   : DEFINE ALTERNATE INDEXES AND PATHS                    *
+//*           AIX1 = CUSTOMER NAME (NON-UNIQUE, UPGRADE)           *
+//*           AIX2 = ACCOUNT NUMBER (UNIQUE, UPGRADE)              *
+//*                                                                  *
+//*  UPGRADE OPTION:                                                 *
+//*    - BASE CLUSTER UPDATES AUTO-PROPAGATE TO AIX                 *
+//*    - REQUIRED FOR CICS REAL-TIME LOOKUP CONSISTENCY              *
+//*    - ADDS ~15% OVERHEAD ON WRITES (ACCEPTABLE)                  *
+//*                                                                  *
+//*  NON-UNIQUE NAME AIX:                                           *
+//*    - MULTIPLE CUSTOMERS CAN SHARE SAME NAME                    *
+//*    - VSAM STORES MULTIPLE PRIMARY KEYS PER AIX RECORD          *
+//*    - CISIZE 4096 ACCOMMODATES UP TO ~400 DUPES PER NAME        *
+//*================================================================*
+//DEFAIX   EXEC PGM=IDCAMS
+//SYSPRINT DD SYSOUT=*
+//SYSIN    DD *
+*--------------------------------------------------------------*
+*  AIX 1: CUSTOMER NAME LOOKUP (NON-UNIQUE)                     *
+*  KEY: LAST_NAME (30 BYTES) AT OFFSET 10                       *
+*--------------------------------------------------------------*
+  DELETE PROD.CUST.NAME.AIX               -
+         ALTERNATEINDEX                    -
+         PURGE
+  SET MAXCC = 0
+
+  DEFINE ALTERNATEINDEX                    -
+    (NAME(PROD.CUST.NAME.AIX)             -
+     RELATE(PROD.CUST.MASTER.KSDS)        -
+     KEYS(30 10)                           -
+     NONUNIQUEKEY                          -
+     UPGRADE                               -
+     RECORDSIZE(56 2048))                  -
+    DATA                                   -
+    (NAME(PROD.CUST.NAME.AIX.DATA)        -
+     CONTROLINTERVALSIZE(4096)             -
+     CYLINDERS(100 20))                    -
+    INDEX                                  -
+    (NAME(PROD.CUST.NAME.AIX.INDEX)       -
+     CONTROLINTERVALSIZE(2048)             -
+     CYLINDERS(10 5))
+
+  DEFINE PATH                              -
+    (NAME(PROD.CUST.NAME.PATH)            -
+     PATHENTRY(PROD.CUST.NAME.AIX))
+
+*--------------------------------------------------------------*
+*  AIX 2: ACCOUNT NUMBER LOOKUP (UNIQUE)                        *
+*  KEY: ACCOUNT_NUMBER (12 BYTES) AT OFFSET 62                  *
+*--------------------------------------------------------------*
+  DELETE PROD.CUST.ACCT.AIX               -
+         ALTERNATEINDEX                    -
+         PURGE
+  SET MAXCC = 0
+
+  DEFINE ALTERNATEINDEX                    -
+    (NAME(PROD.CUST.ACCT.AIX)             -
+     RELATE(PROD.CUST.MASTER.KSDS)        -
+     KEYS(12 62)                           -
+     UNIQUEKEY                             -
+     UPGRADE                               -
+     RECORDSIZE(56 56))                    -
+    DATA                                   -
+    (NAME(PROD.CUST.ACCT.AIX.DATA)        -
+     CONTROLINTERVALSIZE(4096)             -
+     CYLINDERS(80 20))                     -
+    INDEX                                  -
+    (NAME(PROD.CUST.ACCT.AIX.INDEX)       -
+     CONTROLINTERVALSIZE(2048)             -
+     CYLINDERS(10 5))
+
+  DEFINE PATH                              -
+    (NAME(PROD.CUST.ACCT.PATH)            -
+     PATHENTRY(PROD.CUST.ACCT.AIX))
+
+  IF LASTCC = 0                            -
+    THEN DO
+      LISTCAT ENTRIES(PROD.CUST.NAME.AIX) ALL
+      LISTCAT ENTRIES(PROD.CUST.ACCT.AIX) ALL
+    END
+/*
+//

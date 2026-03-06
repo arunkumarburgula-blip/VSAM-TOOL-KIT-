@@ -1,0 +1,40 @@
+//*================================================================*
+//*  MEMBER : DEFRDS                                                *
+//*  DESC   : DEFINE RRDS FOR HIGH-SPEED TRANSACTION LOGGING        *
+//*           FIXED-LENGTH SLOT ACCESS BY RELATIVE RECORD NUMBER    *
+//*                                                                  *
+//*  RRDS ADVANTAGES FOR LOGGING:                                    *
+//*    - DIRECT SLOT ADDRESS = FASTEST POSSIBLE ACCESS              *
+//*    - NO INDEX OVERHEAD (UNLIKE KSDS)                            *
+//*    - PERFECT FOR SEQUENTIAL TRANSACTION NUMBERING               *
+//*    - EACH SLOT = ONE TRANSACTION RECORD                         *
+//*                                                                  *
+//*  SIZING: 1M SLOTS @ 150 BYTES = ~150MB (1 DAY CAPACITY)        *
+//*  DAILY REFRESH VIA REUSE OPTION                                  *
+//*================================================================*
+//DEFRDS   EXEC PGM=IDCAMS
+//SYSPRINT DD SYSOUT=*
+//SYSIN    DD *
+  DELETE PROD.TXN.LOG.RRDS                -
+         CLUSTER                          -
+         PURGE
+  SET MAXCC = 0
+
+  DEFINE CLUSTER                           -
+    (NAME(PROD.TXN.LOG.RRDS)             -
+     NUMBERED                              -
+     RECORDSIZE(150 150)                   -
+     REUSE                                 -
+     SHAREOPTIONS(2 3)                     -
+     SPEED)                                -
+    DATA                                   -
+    (NAME(PROD.TXN.LOG.RRDS.DATA)        -
+     CONTROLINTERVALSIZE(4096)             -
+     CYLINDERS(200 50))
+
+  IF LASTCC = 0                            -
+    THEN DO
+      LISTCAT ENTRIES(PROD.TXN.LOG.RRDS) ALL
+    END
+/*
+//

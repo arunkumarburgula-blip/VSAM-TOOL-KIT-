@@ -1,0 +1,47 @@
+//*================================================================*
+//*  MEMBER : DEFKSDS                                               *
+//*  DESC   : DEFINE KSDS CLUSTER FOR CUSTOMER MASTER FILE          *
+//*           TUNED FOR CICS ONLINE ACCESS + BATCH UPDATES          *
+//*                                                                  *
+//*  KEY DESIGN DECISIONS:                                           *
+//*  - RECORDSIZE AVG 400 MAX 500 (VARIABLE LENGTH RECORDS)         *
+//*  - CISIZE 4096 OPTIMAL FOR 400-BYTE RECORDS (9 RECS/CI)        *
+//*  - FREESPACE CI(20) CA(15) TO MINIMIZE SPLITS                   *
+//*  - SHAREOPTIONS(2 3) ALLOWS CICS READ + BATCH UPDATE            *
+//*  - SPEED RECOVERY FOR FAST OPEN AFTER BATCH ABEND               *
+//*  - SPANNED NOT USED (MAX RECSIZE < CISIZE)                      *
+//*================================================================*
+//DEFKSDS  EXEC PGM=IDCAMS
+//SYSPRINT DD SYSOUT=*
+//SYSIN    DD *
+  DELETE PROD.CUST.MASTER.KSDS            -
+         CLUSTER                          -
+         PURGE
+  SET MAXCC = 0
+
+  DEFINE CLUSTER                           -
+    (NAME(PROD.CUST.MASTER.KSDS)          -
+     INDEXED                               -
+     RECORDSIZE(400 500)                   -
+     KEYS(10 0)                            -
+     SHAREOPTIONS(2 3)                     -
+     SPEED                                 -
+     ERASE                                 -
+     REUSE)                                -
+    DATA                                   -
+    (NAME(PROD.CUST.MASTER.KSDS.DATA)     -
+     CONTROLINTERVALSIZE(4096)             -
+     FREESPACE(20 15)                      -
+     CYLINDERS(500 100))                   -
+    INDEX                                  -
+    (NAME(PROD.CUST.MASTER.KSDS.INDEX)    -
+     CONTROLINTERVALSIZE(2048)             -
+     CYLINDERS(50 10))
+
+  IF LASTCC = 0                            -
+    THEN DO
+      LISTCAT ENTRIES(PROD.CUST.MASTER.KSDS) -
+              ALL
+    END
+/*
+//
